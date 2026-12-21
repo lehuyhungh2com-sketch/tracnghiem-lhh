@@ -1,3 +1,6 @@
+/**
+ * Lấy danh sách API Key từ ô nhập liệu (hoặc config)
+ */
 function getApiKeys() {
   return ($('apiKeyInput').value || config.apiKeysRaw || '')
     .split(/[\n,;]+/)
@@ -5,6 +8,10 @@ function getApiKeys() {
     .filter(k => k.length > 10);
 }
 
+/**
+ * Lấy danh sách model ưu tiên và các model dự phòng mới
+ * (Đã loại bỏ gemini-2.5-flash khỏi danh sách dự phòng tự động để tránh lỗi 404)
+ */
 function getActiveModels() {
   const preferred = ($('customModelInput').value.trim() || $('modelSelect').value || 'gemini-3.5-flash-lite').trim();
   const fallbacks = [
@@ -16,6 +23,9 @@ function getActiveModels() {
   return [...new Set([preferred, ...fallbacks])];
 }
 
+/**
+ * Kiểm tra trạng thái hoạt động của từng API Key
+ */
 async function checkAllApiKeys() {
   const keys = getApiKeys();
   const box = $('keyCheckResults');
@@ -93,6 +103,9 @@ async function checkAllApiKeys() {
   btn.disabled = false;
 }
 
+/**
+ * Xóa các API Key bị lỗi (400/401/403) khỏi danh sách
+ */
 function removeBadKeys() {
   const remaining = getApiKeys().filter(k => !badKeySet.has(k));
   $('apiKeyInput').value = remaining.join('\n');
@@ -103,20 +116,24 @@ function removeBadKeys() {
   updateConfigUI();
 }
 
+/**
+ * Tiền xử lý ảnh trên RAM:
+ * - Cắt theo khung chữ nhật tự do {x, y, w, h} (nếu người dùng kéo khung)
+ * - Giữ độ phân giải sắc nét 1600px để phân biệt rõ chữ viết tay A/D, B/D, C/G
+ * - Chỉ bù sáng nhẹ khi ảnh thực sự tối (< 90)
+ */
 function preprocessImage(dataUrl, enhance = true, cropRect = null) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
-      // Cắt theo khung chữ nhật tự do {x, y, w, h} (tỉ lệ 0..1) nếu người dùng có kéo khung
       let sx = 0, sy = 0, srcW = img.width, srcH = img.height;
-      if (cropRect && cropRect.w > 0.05 && cropRect.h > 0.05) {
+      if (cropRect && typeof cropRect === 'object' && cropRect.w > 0.05 && cropRect.h > 0.05) {
         sx = Math.max(0, Math.round(cropRect.x * img.width));
         sy = Math.max(0, Math.round(cropRect.y * img.height));
         srcW = Math.min(img.width - sx, Math.round(cropRect.w * img.width));
         srcH = Math.min(img.height - sy, Math.round(cropRect.h * img.height));
       }
 
-      // Giữ độ phân giải sắc nét 1600px để phân biệt rõ chữ viết tay A/D, B/D, C/G
       const maxDim = 1600;
       let width = srcW;
       let height = srcH;
@@ -125,6 +142,7 @@ function preprocessImage(dataUrl, enhance = true, cropRect = null) {
         width = Math.round(width * ratio);
         height = Math.round(height * ratio);
       }
+
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
@@ -141,7 +159,6 @@ function preprocessImage(dataUrl, enhance = true, cropRect = null) {
           totalLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         }
         const avgLum = totalLum / pixelCount;
-        // Chỉ bù sáng nhẹ khi ảnh thực sự tối (< 90)
         const brightnessBoost = avgLum < 90 ? Math.min(24, (90 - avgLum) * 0.5) : 0;
 
         for (let i = 0; i < d.length; i += 4) {
@@ -158,6 +175,9 @@ function preprocessImage(dataUrl, enhance = true, cropRect = null) {
   });
 }
 
+/**
+ * Đọc File ảnh thành Data URL (Base64)
+ */
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -167,6 +187,10 @@ function readFileAsDataUrl(file) {
   });
 }
 
+/**
+ * Gọi Gemini Vision API với bộ đếm Timeout 12s, xoay vòng Key & Model
+ * và giữ lại lỗi của model ưu tiên đầu tiên (firstError) để báo đúng nguyên nhân.
+ */
 async function callGeminiVision(imageDataUrl, promptText) {
   const keys = getApiKeys();
   if (keys.length === 0) {
@@ -211,10 +235,13 @@ async function callGeminiVision(imageDataUrl, promptText) {
           const errText = await res.text();
           lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 120)}`);
           if (!firstError) firstError = lastError;
+
+          // Gặp lỗi Key hoặc hết hạn mức -> bỏ qua ngay sang Key kế tiếp
           if ([400, 401, 403, 429].includes(res.status)) {
             skipThisKey = true;
             break;
           }
+          // Gặp lỗi model không tồn tại hoặc server bận -> thử model dự phòng
           if ([404, 500, 503].includes(res.status)) continue;
           throw lastError;
         }
@@ -234,42 +261,10 @@ async function callGeminiVision(imageDataUrl, promptText) {
   }
   throw firstError || lastError || new Error('Không thể kết nối tới Gemini API.');
 }
-              ]
-            }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json'
-            }
-          })
-        });
-        clearTimeout(timeoutId);
 
-        if (!res.ok) {
-          const errText = await res.text();
-          lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 120)}`);
-          if ([400, 401, 403, 429].includes(res.status)) {
-            skipThisKey = true;
-            break;
-          }
-          if ([404, 500, 503].includes(res.status)) continue;
-          throw lastError;
-        }
-
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        keyIndexPointer = (keyIndexPointer + attempt) % keys.length;
-        return text;
-      } catch (err) {
-        clearTimeout(timeoutId);
-        lastError = err.name === 'AbortError'
-          ? new Error(`Quá thời gian chờ 12s (${model})`)
-          : err;
-      }
-    }
-  }
-  throw lastError || new Error('Không thể kết nối tới Gemini API.');
-}
-
+/**
+ * Phân tích chuỗi JSON trả về từ AI thành mảng đáp án và cờ độ tin cậy (sureFlags)
+ */
 function parsePairsFromRaw(rawText, totalQ) {
   const arr = Array(totalQ).fill('-');
   const sureArr = Array(totalQ).fill(true);
