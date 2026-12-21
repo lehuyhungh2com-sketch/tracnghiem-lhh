@@ -47,9 +47,9 @@ async function handleStudentScan() {
       : isExam
         ? 'Đọc Số phách (mã phách ghi tay) và điền vào "sbd".'
         : 'Đọc Họ tên học sinh vào "name" và Số báo danh (nếu có) vào "sbd".';
-
-    const prompt = `Đọc phiếu trả lời trắc nghiệm gồm ${qCount} câu (A, B, C hoặc D). ${idPrompt}
-Nếu câu nào mờ, gạch xóa, viết đè, không chắc chắn hoặc dễ nhầm (như A/D, B/D, C/G) thì đặt "sure": false. Nếu bỏ trống ghi "a":"-" và "sure":false.
+    const prompt = `Đọc bảng đáp án trắc nghiệm gồm ${qCount} câu (A, B, C hoặc D) ở phần đầu tờ giấy. ${idPrompt}
+Lưu ý đọc chữ viết tay: chú ý phân biệt kỹ chữ B (có 2 bụng/nét thắt ngang ở giữa dù nhỏ hoặc viết hẹp) với chữ D (chỉ 1 nét cong trơn), và chữ A với D.
+Nếu câu nào mờ, gạch xóa, viết đè, nét thắt giữa không rõ hoặc có thể nhầm giữa B/D, A/D, C/G thì BẮT BUỘC đặt "sure": false. Nếu bỏ trống ghi "a":"-" và "sure":false.
 Trả về ĐÚNG JSON:
 {"sbd":"","name":"","answers":[{"q":1,"a":"A","sure":true},{"q":2,"a":"D","sure":false}]}`;
 
