@@ -75,15 +75,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
   $('exportExcelBtn').onclick = exportToExcel;
   $('shareExcelBtn').onclick = shareExcelFile;
-
-  const fullscreenBtn = $('fullscreenBtn');
-  if (fullscreenBtn) {
-    fullscreenBtn.onclick = () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
-    };
-  }
 });
