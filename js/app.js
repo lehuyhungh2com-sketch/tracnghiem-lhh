@@ -1,4 +1,21 @@
-// Khung chữ nhật kéo thả tự do để cắt đúng vùng bài làm trên ảnh
+window.addEventListener('DOMContentLoaded', () => {
+  loadState();
+
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.onclick = () => applyTheme(btn.getAttribute('data-set-theme'));
+  });
+
+  $('saveConfigBtn').onclick = saveConfig;
+  $('checkKeysBtn').onclick = checkAllApiKeys;
+  $('removeBadKeysBtn').onclick = removeBadKeys;
+  $('sampleKeyBtn').onclick = () => {
+    const sample = 'DDCDADDDBCBBCBBCDBADDDCDCBAB';
+    const qCount = parseInt($('questionCountInput').value, 10) || 28;
+    $('answerKeyInput').value = sample.repeat(Math.ceil(qCount / sample.length)).slice(0, qCount);
+    updateConfigUI();
+  };
+
+  // Khung chữ nhật kéo thả tự do để cắt đúng vùng bài làm trên ảnh
   const cropBox = $('cropBox');
   const cropHandle = $('cropResizeHandle');
   const previewImg = $('previewImage');
