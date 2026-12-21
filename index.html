@@ -7,7 +7,450 @@
   <meta name="theme-color" content="#2563eb">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Chấm Thi Trắc Nghiệm AI – THCS Lê Hữu Lập</title>
+  <meta name="theme-color" content="#2563eb">
+  <meta name="color-scheme" content="only light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.json">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #161f33;
+      --bg-subtle: #0f172a;
+      --border-card: #28354d;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-from: #4f46e5;
+      --accent-via: #2563eb;
+      --accent-to: #0891b2;
+      --accent-solid: #3b82f6;
+      --nav-bg: rgba(15, 23, 42, 0.92);
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-card: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent-from: #2563eb;
+      --accent-via: #3b82f6;
+      --accent-to: #0284c7;
+      --accent-solid: #2563eb;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    [data-theme="emerald"] {
+      --bg-page: #051c17;
+      --bg-card: #0c2c25;
+      --bg-subtle: #07211b;
+      --border-card: #174b40;
+      --text-main: #ecfdf5;
+      --text-muted: #6ee7b7;
+      --accent-from: #059669;
+      --accent-via: #0d9488;
+      --accent-to: #0891b2;
+      --accent-solid: #10b981;
+      --nav-bg: rgba(7, 33, 27, 0.94);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .app-header {
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-via), var(--accent-to));
+    }
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 1.25rem;
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.2);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .app-input {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      color: var(--text-main);
+      border-radius: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.2s ease;
+    }
+    .app-input:focus {
+      outline: none;
+      border-color: var(--accent-solid);
+    }
+    .text-muted { color: var(--text-muted); }
+    .bottom-nav {
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-card);
+    }
+    .ans-cell {
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .ans-cell:active {
+      transform: scale(0.93);
+    }
+    [data-theme="light"] .table-row:hover { background-color: #f1f5f9; }
+    [data-theme="dark"] .table-row:hover { background-color: rgba(30, 41, 59, 0.7); }
+    [data-theme="emerald"] .table-row:hover { background-color: rgba(20, 83, 70, 0.45); }
+    [data-theme="light"] .ans-warn { color: #92400e !important; background-color: #fef3c7 !important; border-color: #f59e0b !important; }
+    [data-theme="light"] .ans-ok { color: #065f46 !important; background-color: #d1fae5 !important; border-color: #10b981 !important; }
+    [data-theme="light"] .ans-bad { color: #9f1239 !important; background-color: #ffe4e6 !important; border-color: #f43f5e !important; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- HEADER -->
+  <header class="app-header sticky top-0 z-40 shadow-lg">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold text-white truncate">Chấm Thi Trắc Nghiệm AI</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-400 text-slate-900 shrink-0">v2.6</span>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-white/90 truncate">THCS Lê Hữu Lập • Lưới 28 câu (0.25đ/câu)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 bg-white/15 p-1 rounded-xl shrink-0" title="Đổi giao diện">
+        <button type="button" data-set-theme="light" class="theme-btn w-7 h-7 rounded-lg text-xs flex items-center justify-center transition" title="Giao diện Sáng">☀️</button>
+        <button type="button" data-set-theme="dark" class="theme-btn w-7 h-7 rounded-lg text-xs flex items-center justify-center transition" title="Giao diện Tối">🌙</button>
+        <button type="button" data-set-theme="emerald" class="theme-btn w-7 h-7 rounded-lg text-xs flex items-center justify-center transition" title="Giao diện Xanh ngọc">🌿</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 mt-4 space-y-4">
+
+    <!-- PANEL CÀI ĐẶT -->
+    <section id="secConfig" class="glass-card p-4 space-y-4 scroll-mt-20">
+      <div class="flex items-center justify-between cursor-pointer" onclick="toggleConfigPanel()">
+        <div class="flex items-center gap-2">
+          <span id="configStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h2 class="text-sm sm:text-base font-bold">Thiết lập API, Đáp án gốc & Bài thi</h2>
+        </div>
+        <span id="configToggleText" class="text-xs text-blue-400 font-semibold shrink-0">Thu gọn ▲</span>
+      </div>
+
+      <div id="configBody" class="space-y-4 pt-3 border-t" style="border-color: var(--border-card);">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wide text-muted">Gemini API Keys (mỗi dòng 1 Key) *</label>
+            <span id="keyCountBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">0 Key</span>
+          </div>
+          <textarea id="apiKeyInput" rows="3" placeholder="Dán 1 hoặc nhiều Gemini API Key (mỗi dòng 1 key)..."
+            class="app-input w-full px-3 py-2 text-xs font-mono"></textarea>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="checkKeysBtn" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+              <span>🔍</span> Kiểm tra API Keys
+            </button>
+            <button type="button" id="removeBadKeysBtn" class="hidden px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-400 text-xs font-bold transition">
+              🗑️ Xóa Key lỗi (400/401/403)
+            </button>
+          </div>
+          <div id="keyCheckResults" class="hidden space-y-1.5 p-2.5 rounded-xl text-xs app-input"></div>
+          <p class="text-[11px] text-muted">Tự động xoay vòng Key & Model dự phòng khi gặp lỗi 404/429/403/503. Lưu cục bộ trên trình duyệt máy này.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Model ưu tiên</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="modelSelect" class="app-input px-3 py-2.5 text-sm">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh, Free tốt)</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash (Ổn định)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Chính xác cao)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Siêu nhẹ)</option>
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Dự phòng Key cũ)</option>
+            </select>
+            <input id="customModelInput" type="text" placeholder="Hoặc tự gõ tên model khác" class="app-input px-3 py-2.5 text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Số câu</label>
+            <input id="questionCountInput" type="number" min="1" max="100" value="28" class="app-input w-full px-3 py-2.5 text-sm font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Điểm / câu</label>
+            <input id="pointPerQuestionInput" type="number" step="0.05" min="0.05" max="10" value="0.25" class="app-input w-full px-3 py-2.5 text-sm font-bold">
+          </div>
+        </div>
+        <p id="totalScoreHint" class="text-xs text-muted -mt-2">Tổng điểm tối đa: <strong class="text-emerald-500">7.00đ</strong> (0.25đ/câu)</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Tên bài thi / Môn</label>
+            <input id="examNameInput" type="text" value="Kiểm tra cuối kỳ 1" class="app-input w-full px-3 py-2.5 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Lớp</label>
+            <input id="classNameInput" type="text" value="9A1" class="app-input w-full px-3 py-2.5 text-sm">
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label id="answerKeyLabel" class="text-xs font-bold uppercase tracking-wide text-muted">Đáp án gốc 28 câu (chuỗi viết liền A/B/C/D)</label>
+            <span id="answerKeyCountBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 shrink-0">0 / 28 câu</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer px-3 py-2.5 rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/40 text-indigo-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <span>📷</span> Chụp đáp án gốc
+              <input id="keyCameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+            </label>
+            <label class="cursor-pointer px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition app-input">
+              <span>↑</span> Tải ảnh đáp án
+              <input id="keyFileInput" type="file" accept="image/*" class="hidden">
+            </label>
+          </div>
+
+          <div id="keyScanStatus" class="hidden text-xs px-3 py-2.5 rounded-xl border"></div>
+
+          <input id="answerKeyInput" type="text" placeholder="VD: DDCDADDDBCBBCBBCDBADDDCDCBAB"
+            class="app-input w-full px-3 py-2.5 text-sm font-mono tracking-widest uppercase">
+
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl cursor-pointer app-input">
+            <input id="enhanceImageCheckbox" type="checkbox" checked class="w-4 h-4 rounded text-blue-600">
+            <span class="text-xs">Tăng nét chữ mờ (Grayscale + tăng tương phản)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="sampleKeyBtn" class="px-4 py-2.5 rounded-xl text-xs font-semibold transition app-input">
+            Dùng đáp án mẫu
+          </button>
+          <button type="button" id="saveConfigBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow transition">
+            Lưu thiết lập
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU VỰC QUÉT BÀI LÀM -->
+    <section id="secScan" class="glass-card p-4 space-y-3.5 scroll-mt-20">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="scanSectionTitle" class="text-sm sm:text-base font-bold flex items-center gap-2 whitespace-nowrap">
+          <span>📷</span> Quét bài làm (28 câu)
+        </h2>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[11px] font-semibold whitespace-nowrap">
+          RAM • Không lưu ảnh
+        </span>
+      </div>
+
+      <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-2xl overflow-hidden border flex items-center justify-center" style="border-color: var(--border-card);">
+        <video id="cameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+        <img id="previewImage" alt="Xem trước bài làm" class="hidden w-full h-full object-contain">
+        <div id="cameraPlaceholder" class="text-center p-4 space-y-2">
+          <div class="w-14 h-14 rounded-2xl bg-slate-800 mx-auto flex items-center justify-center text-3xl">📷</div>
+          <p class="text-xs text-slate-300">Bấm <strong>Chụp bằng Camera gốc điện thoại</strong> hoặc <strong>Bật Camera trực tiếp</strong> rồi bấm <strong>Quét & Chấm ngay</strong></p>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="cursor-pointer w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
+          <span>📷</span> Chụp bằng Camera gốc điện thoại
+          <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+        </label>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="toggleCameraBtn" type="button" class="py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition">
+            Bật Camera trực tiếp
+          </button>
+          <label class="cursor-pointer py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center transition app-input">
+            Chọn ảnh từ máy
+            <input id="fileUploadInput" type="file" accept="image/*" class="hidden">
+          </label>
+        </div>
+
+        <button id="scanNowBtn" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
+          <span>🔍</span> Quét & Chấm ngay
+        </button>
+      </div>
+
+      <div id="scanStatusBox" class="hidden text-xs px-3 py-2.5 rounded-xl border"></div>
+    </section>
+
+    <!-- KHU VỰC DUYỆT NHANH 2 GIÂY -->
+    <section id="secReview" class="glass-card p-4 space-y-3.5 scroll-mt-20">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <span class="text-amber-500">⚡</span> Duyệt nhanh 2 giây
+          </h2>
+          <p class="text-[11px] text-muted">Chạm vào ô bất kỳ để sửa đáp án (A/B/C/D/Trống)</p>
+        </div>
+        <div class="text-right">
+          <div class="text-xl font-extrabold">
+            <span id="liveScoreEl">0.00</span>/<span id="liveTotalScoreEl">7.00</span>đ
+          </div>
+          <div class="text-[11px] text-muted">
+            Đúng: <strong id="liveCorrectCountEl" class="text-emerald-500">0/28</strong> • Nghi ngờ: <strong id="liveWarningCountEl" class="text-amber-500">28</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="editingBanner" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 text-amber-500 text-xs font-semibold flex items-center justify-between gap-2">
+        <span id="editingBannerText">✏️ Đang sửa bài...</span>
+        <button type="button" id="cancelEditBannerBtn" class="underline font-bold shrink-0">Hủy</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl app-input">
+        <button id="modeRegularBtn" type="button" class="py-2.5 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">
+          📝 Thường xuyên (Họ tên)
+        </button>
+        <button id="modeExamBtn" type="button" class="py-2.5 px-2 rounded-xl text-xs font-bold text-muted transition">
+          ✂️ Định kỳ (Số phách)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl cursor-pointer app-input">
+          <input id="scanSbdCheckbox" type="checkbox" checked class="w-4 h-4 rounded text-blue-500">
+          <span id="scanSbdLabel" class="text-xs font-semibold">Quét Tên/SBD</span>
+        </label>
+        <div class="flex items-center gap-1.5 text-xs">
+          <span id="sbdBadgeLabel" class="text-muted font-semibold">Tên/SBD:</span>
+          <span id="sbdDisplayBadge" class="px-2.5 py-1.5 rounded-xl font-bold app-input">Chưa có</span>
+        </div>
+        <button id="rescanSbdBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+          ↻ Quét lại
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+        <span class="flex items-center gap-1 text-emerald-500"><span class="w-3 h-3 rounded border border-emerald-500 bg-emerald-500/20"></span> Đúng</span>
+        <span class="flex items-center gap-1 text-rose-500"><span class="w-3 h-3 rounded border border-rose-500 bg-rose-500/20"></span> Sai</span>
+        <span class="flex items-center gap-1 text-amber-500"><span class="w-3 h-3 rounded border border-amber-500 bg-amber-500/20"></span> Nghi ngờ / Mờ / Trống</span>
+      </div>
+
+      <div id="answerGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+      <div class="space-y-2.5 pt-2 border-t" style="border-color: var(--border-card);">
+        <input id="studentInfoInput" type="text" placeholder="Họ tên / SBD học sinh (tùy chọn, VD: Nguyễn Văn A - 05)"
+          class="app-input w-full px-3 py-2.5 text-sm">
+        <div class="flex gap-2">
+          <button id="saveResultBtn" type="button" class="flex-1 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow transition">
+            ✓ Xác nhận & Lưu vào bảng điểm
+          </button>
+          <button id="cancelEditBtn" type="button" class="hidden px-4 py-3.5 rounded-2xl border text-xs font-bold transition app-input">
+            Hủy sửa
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BẢNG KẾT QUẢ ĐÃ CHẤM -->
+    <section id="secResults" class="glass-card p-4 space-y-3.5 scroll-mt-20">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">📊 Bảng kết quả đã chấm (<span id="resultsCountEl">0</span> bài)</h2>
+          <p class="text-[11px] text-muted">Tự động lưu tạm trên trình duyệt • Bấm ✏️ để sửa & lưu đè bài cũ</p>
+        </div>
+        <button id="clearResultsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-500 text-xs font-bold transition">
+          Xóa hết
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button id="exportExcelBtn" type="button" class="px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
+          📥 Tải Excel (.xlsx)
+        </button>
+        <button id="shareExcelBtn" type="button" class="px-4 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
+          📤 Chia sẻ (Zalo/Drive)
+        </button>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-card);">
+        <table class="w-full text-left text-xs">
+          <thead class="uppercase text-muted text-[10px] tracking-tight" style="background: var(--bg-subtle);">
+            <tr>
+              <th class="px-2 py-2.5 text-center w-8">#</th>
+              <th class="px-2 py-2.5">Họ tên / SBD</th>
+              <th class="px-1.5 py-2.5 text-center w-12">Đúng</th>
+              <th class="px-1.5 py-2.5 text-center w-12">Điểm</th>
+              <th class="px-2 py-2.5 text-right w-16 whitespace-nowrap">Sửa</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTableBody" class="divide-y" style="border-color: var(--border-card);">
+            <tr>
+              <td colspan="5" class="text-center py-5 text-muted">Chưa có bài chấm nào.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FOOTER BẢN QUYỀN -->
+    <footer class="text-center text-[11px] text-muted pt-2 pb-4 space-y-1">
+      <p class="font-semibold">Lê Huy Hùng — GV Trường THCS Lê Hữu Lập</p>
+      <p>Phiên bản v2.6 - 2026.</p>
+    </footer>
+  </main>
+
+  <!-- THANH ĐIỀU HƯỚNG NHANH CỐ ĐỊNH Ở ĐÁY -->
+  <nav class="bottom-nav fixed bottom-0 inset-x-0 z-40">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+      <a href="#secConfig" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted hover:text-blue-500 transition">
+        <span class="text-base">⚙️</span>
+        <span>Cài đặt</span>
+      </a>
+      <a href="#secScan" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted hover:text-blue-500 transition">
+        <span class="text-base">📷</span>
+        <span>Quét bài</span>
+      </a>
+      <a href="#secReview" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted hover:text-blue-500 transition">
+        <span class="text-base">⚡</span>
+        <span>Duyệt 2s</span>
+      </a>
+      <a href="#secResults" class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted hover:text-blue-500 transition">
+        <span class="text-base">📊</span>
+        <span>Bảng điểm</span>
+        <span id="navResultsBadge" class="absolute top-1.5 right-5 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- NẠP CÁC MODULE JS -->
+  <script src="js/config.js?v=2.6"></script>
+  <script src="js/gemini.js?v=2.6"></script>
+  <script src="js/scanner.js?v=2.6"></script>
+  <script src="js/grading.js?v=2.6"></script>
+  <script src="js/excel.js?v=2.6"></script>
+  <script src="js/app.js?v=2.6"></script>
+</body>
+</html>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="manifest" href="manifest.json">
