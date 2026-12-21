@@ -99,19 +99,19 @@ function removeBadKeys() {
   $('apiKeyInput').value = remaining.join('\n');
   config.apiKeysRaw = $('apiKeyInput').value;
   badKeySet.clear();
-  $('removeBadKeysBtn').classList.add('hidden');
-  localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-  updateConfigUI();
-  $('keyCheckResults').innerHTML = '<div class="text-emerald-400 font-semibold">✅ Đã xóa các Key lỗi và giữ lại các Key còn dùng được!</div>';
-}
-
-function preprocessImage(dataUrl, enhance = true) {
+function preprocessImage(dataUrl, enhance = true, cropTopRatio = 1) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
+      // Cắt bỏ phần đề bài thừa phía dưới nếu người dùng kéo thanh trượt < 100%
+      const safeRatio = Math.max(0.3, Math.min(1, cropTopRatio || 1));
+      const srcW = img.width;
+      const srcH = Math.round(img.height * safeRatio);
+
       // Khôi phục độ phân giải 1600px để giữ sắc nét chữ viết tay nhỏ (A/D, B/D, C/G)
       const maxDim = 1600;
-      let { width, height } = img;
+      let width = srcW;
+      let height = srcH;
       if (width > maxDim || height > maxDim) {
         const ratio = Math.min(maxDim / width, maxDim / height);
         width = Math.round(width * ratio);
@@ -121,7 +121,7 @@ function preprocessImage(dataUrl, enhance = true) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
+      ctx.drawImage(img, 0, 0, srcW, srcH, 0, 0, width, height);
 
       if (enhance) {
         const imageData = ctx.getImageData(0, 0, width, height);
