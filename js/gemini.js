@@ -45,16 +45,20 @@ async function checkAllApiKeys() {
     let lastStatus = 0;
 
     for (const model of modelsToTest) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             contents: [{ parts: [{ text: 'hi' }] }],
             generationConfig: { maxOutputTokens: 1 }
           })
         });
+        clearTimeout(timeoutId);
         lastStatus = res.status;
         if (res.ok) {
           workingModel = model;
@@ -68,7 +72,8 @@ async function checkAllApiKeys() {
           break;
         }
       } catch (err) {
-        lastStatus = -1;
+        clearTimeout(timeoutId);
+        lastStatus = err.name === 'AbortError' ? 'TIMEOUT' : -1;
       }
     }
 
@@ -153,12 +158,19 @@ async function callGeminiVision(imageDataUrl, promptText) {
 
   for (let attempt = 0; attempt < keys.length; attempt++) {
     const key = keys[(keyIndexPointer + attempt) % keys.length];
+    let skipThisKey = false;
+
     for (const model of models) {
+      if (skipThisKey) break;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000); // Tự ngắt sau 12 giây
+
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             contents: [{
               parts: [
@@ -172,11 +184,17 @@ async function callGeminiVision(imageDataUrl, promptText) {
             }
           })
         });
+        clearTimeout(timeoutId);
 
         if (!res.ok) {
           const errText = await res.text();
           lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 120)}`);
-          if ([403, 404, 429, 500, 503].includes(res.status)) continue;
+          // Nếu Key hỏng hoặc hết hạn mức thì chuyển ngay sang Key tiếp theo
+          if ([400, 401, 403, 429].includes(res.status)) {
+            skipThisKey = true;
+            break;
+          }
+          if ([404, 500, 503].includes(res.status)) continue;
           throw lastError;
         }
 
@@ -185,7 +203,10 @@ async function callGeminiVision(imageDataUrl, promptText) {
         keyIndexPointer = (keyIndexPointer + attempt) % keys.length;
         return text;
       } catch (err) {
-        lastError = err;
+        clearTimeout(timeoutId);
+        lastError = err.name === 'AbortError'
+          ? new Error(`Quá thời gian chờ 12s (${model})`)
+          : err;
       }
     }
   }
