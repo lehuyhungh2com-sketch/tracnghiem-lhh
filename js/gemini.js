@@ -99,6 +99,12 @@ function removeBadKeys() {
   $('apiKeyInput').value = remaining.join('\n');
   config.apiKeysRaw = $('apiKeyInput').value;
   badKeySet.clear();
+  $('removeBadKeysBtn').classList.add('hidden');
+  localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+  updateConfigUI();
+  $('keyCheckResults').innerHTML = '<div class="text-emerald-400">✅ Đã xóa các API Key lỗi và lưu lại danh sách Key sạch!</div>';
+}
+
 function preprocessImage(dataUrl, enhance = true, cropTopRatio = 1) {
   return new Promise(resolve => {
     const img = new Image();
@@ -108,7 +114,7 @@ function preprocessImage(dataUrl, enhance = true, cropTopRatio = 1) {
       const srcW = img.width;
       const srcH = Math.round(img.height * safeRatio);
 
-      // Khôi phục độ phân giải 1600px để giữ sắc nét chữ viết tay nhỏ (A/D, B/D, C/G)
+      // Giữ độ phân giải sắc nét 1600px để phân biệt rõ chữ viết tay A/D, B/D, C/G
       const maxDim = 1600;
       let width = srcW;
       let height = srcH;
@@ -133,7 +139,7 @@ function preprocessImage(dataUrl, enhance = true, cropTopRatio = 1) {
           totalLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         }
         const avgLum = totalLum / pixelCount;
-        // Chỉ bù sáng nhẹ khi ảnh thực sự tối (< 90); ảnh đủ sáng giữ nguyên thuật toán v2.5
+        // Chỉ bù sáng nhẹ khi ảnh thực sự tối (< 90)
         const brightnessBoost = avgLum < 90 ? Math.min(24, (90 - avgLum) * 0.5) : 0;
 
         for (let i = 0; i < d.length; i += 4) {
@@ -175,7 +181,7 @@ async function callGeminiVision(imageDataUrl, promptText) {
     for (const model of models) {
       if (skipThisKey) break;
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000); // Tự ngắt sau 12 giây
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
 
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
@@ -201,7 +207,6 @@ async function callGeminiVision(imageDataUrl, promptText) {
         if (!res.ok) {
           const errText = await res.text();
           lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 120)}`);
-          // Nếu Key hỏng hoặc hết hạn mức thì chuyển ngay sang Key tiếp theo
           if ([400, 401, 403, 429].includes(res.status)) {
             skipThisKey = true;
             break;
@@ -238,7 +243,6 @@ function parsePairsFromRaw(rawText, totalQ) {
         const a = String(item.a || '').toUpperCase().trim().charAt(0);
         if (q >= 1 && q <= totalQ && ['A', 'B', 'C', 'D'].includes(a)) {
           arr[q - 1] = a;
-          // Ghi nhận độ chắc chắn của AI (nếu AI báo sure: false thì đánh dấu nghi ngờ)
           sureArr[q - 1] = item.sure !== false;
         } else if (q >= 1 && q <= totalQ) {
           sureArr[q - 1] = false;
