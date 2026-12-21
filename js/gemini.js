@@ -11,8 +11,7 @@ function getActiveModels() {
     'gemini-3.5-flash-lite',
     'gemini-3.6-flash',
     'gemini-3.8-flash',
-    'gemini-3.1-flash-lite',
-    'gemini-2.5-flash'
+    'gemini-3.1-flash-lite'
   ];
   return [...new Set([preferred, ...fallbacks])];
 }
@@ -175,6 +174,7 @@ async function callGeminiVision(imageDataUrl, promptText) {
   }
   const models = getActiveModels();
   const base64Data = imageDataUrl.split(',')[1];
+  let firstError = null;
   let lastError = null;
 
   for (let attempt = 0; attempt < keys.length; attempt++) {
@@ -197,6 +197,43 @@ async function callGeminiVision(imageDataUrl, promptText) {
               parts: [
                 { text: promptText },
                 { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) {
+          const errText = await res.text();
+          lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 120)}`);
+          if (!firstError) firstError = lastError;
+          if ([400, 401, 403, 429].includes(res.status)) {
+            skipThisKey = true;
+            break;
+          }
+          if ([404, 500, 503].includes(res.status)) continue;
+          throw lastError;
+        }
+
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        keyIndexPointer = (keyIndexPointer + attempt) % keys.length;
+        return text;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        lastError = err.name === 'AbortError'
+          ? new Error(`Quá thời gian chờ 12s (${model})`)
+          : err;
+        if (!firstError) firstError = lastError;
+      }
+    }
+  }
+  throw firstError || lastError || new Error('Không thể kết nối tới Gemini API.');
+}
               ]
             }],
             generationConfig: {
