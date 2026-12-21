@@ -101,6 +101,9 @@ function removeBadKeys() {
   badKeySet.clear();
   $('removeBadKeysBtn').classList.add('hidden');
   localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+  updateConfigUI();
+}
+
 function preprocessImage(dataUrl, enhance = true, cropRect = null) {
   return new Promise(resolve => {
     const img = new Image();
