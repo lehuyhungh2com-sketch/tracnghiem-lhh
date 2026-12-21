@@ -224,7 +224,7 @@ async function callGeminiVision(imageDataUrl, promptText) {
               ]
             }],
             generationConfig: {
-              temperature: 0.1,
+              temperature: 0,
               responseMimeType: 'application/json'
             }
           })
