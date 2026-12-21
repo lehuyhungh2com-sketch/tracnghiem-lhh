@@ -49,15 +49,15 @@ async function handleStudentScan() {
         : 'Đọc Họ tên học sinh vào "name" và Số báo danh (nếu có) vào "sbd".';
 
     const prompt = `Đọc phiếu trả lời trắc nghiệm gồm ${qCount} câu (A, B, C hoặc D). ${idPrompt}
-Nếu câu nào mờ, gạch xóa, không chắc chắn hoặc để trống thì ghi "-".
+Nếu câu nào mờ, gạch xóa, viết đè, không chắc chắn hoặc dễ nhầm (như A/D, B/D, C/G) thì đặt "sure": false. Nếu bỏ trống ghi "a":"-" và "sure":false.
 Trả về ĐÚNG JSON:
-{"sbd":"","name":"","answers":[{"q":1,"a":"A"},{"q":2,"a":"-"}]}`;
+{"sbd":"","name":"","answers":[{"q":1,"a":"A","sure":true},{"q":2,"a":"D","sure":false}]}`;
 
     const rawText = await callGeminiVision(processedUrl, prompt);
-    const { answers, rawObj } = parsePairsFromRaw(rawText, qCount);
+    const { answers, sureFlags, rawObj } = parsePairsFromRaw(rawText, qCount);
 
     currentAnswers = answers;
-    currentWarnings = answers.map(a => !['A', 'B', 'C', 'D'].includes(a));
+    currentWarnings = answers.map((a, idx) => !['A', 'B', 'C', 'D'].includes(a) || sureFlags[idx] === false);
 
     if (rawObj) {
       currentSbd = String(rawObj.sbd || '').trim();
@@ -74,6 +74,11 @@ Trả về ĐÚNG JSON:
 
     const scoreInfo = computeScore();
     showStatus(statusEl, `✅ Đã quét xong! Đúng ${scoreInfo.correctCount}/${qCount} câu (${scoreInfo.scoreStr}đ).`, 'success');
+
+    // Tự động cuộn mượt xuống khu vực Duyệt nhanh 2 giây
+    setTimeout(() => {
+      $('secReview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 200);
   } catch (err) {
     showStatus(statusEl, `❌ Lỗi quét bài: ${err.message}`, 'error');
   } finally {
