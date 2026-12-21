@@ -54,6 +54,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('saveResultBtn').onclick = () => {
     const msg = saveCurrentToResults();
     showStatus($('scanStatusBox'), msg, 'success');
+    // Tự động cuộn mượt lên khu vực Quét bài để chụp bài tiếp theo
+    setTimeout(() => {
+      $('secScan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 250);
   };
 
   const cancelEditHandler = () => {
