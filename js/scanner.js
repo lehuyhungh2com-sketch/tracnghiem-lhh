@@ -37,8 +37,8 @@ async function handleStudentScan() {
   showStatus(statusEl, '⏳ Đang chấm bài làm bằng AI...', 'info');
 
   try {
-    const cropRatio = typeof window.currentCropRatio === 'number' ? window.currentCropRatio : 1;
-    const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage, cropRatio);
+    const cropRect = window.getCurrentImageCropRect ? window.getCurrentImageCropRect() : null;
+    const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage, cropRect);
     const qCount = config.questionCount;
     const scanSbd = $('scanSbdCheckbox').checked;
     const isExam = config.scanMode === 'exam';
@@ -98,8 +98,7 @@ async function rescanSbdOnly() {
   btn.disabled = true;
 
   try {
-    const cropRatio = typeof window.currentCropRatio === 'number' ? window.currentCropRatio : 1;
-    const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage, cropRatio);
+    const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage, null);
     const isExam = config.scanMode === 'exam';
     const prompt = isExam
       ? 'Chỉ đọc Số phách (mã phách) trên đầu bài thi. Trả về JSON: {"sbd":"...","name":""}'
