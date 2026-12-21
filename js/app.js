@@ -131,52 +131,6 @@
     $('cameraPlaceholder').classList.add('hidden');
   };
 
-  // Thanh trượt cắt bỏ phần đề bài thừa ở phía dưới ảnh
-  window.currentCropRatio = 1;
-  const cropSlider = $('cropRatioSlider');
-  const cropLabel = $('cropRatioValue');
-  const cropMask = $('cropOverlayMask');
-  const updateCropPreview = () => {
-    if (!cropSlider || !cropLabel) return;
-    const val = parseInt(cropSlider.value, 10);
-    cropLabel.textContent = val === 100 ? '100% (Nguyên ảnh)' : `${val}% (Giữ ${val}% phía trên)`;
-    window.currentCropRatio = val / 100;
-    if (cropMask) {
-      const cutPercent = 100 - val;
-      if (cutPercent > 0 && currentImageDataUrl) {
-        cropMask.style.height = `${cutPercent}%`;
-        cropMask.classList.remove('hidden');
-      } else {
-        cropMask.style.height = '0%';
-        cropMask.classList.add('hidden');
-      }
-    }
-  };
-  if (cropSlider && cropLabel) {
-    cropSlider.oninput = updateCropPreview;
-  }
-
-  $('apiKeyInput').oninput = updateConfigUI;
-  $('questionCountInput').oninput = updateConfigUI;
-  $('pointPerQuestionInput').oninput = updateConfigUI;
-  $('answerKeyInput').oninput = updateConfigUI;
-
-  $('keyCameraInput').onchange = e => handleAnswerKeyFile(e.target.files[0]);
-  $('keyFileInput').onchange = e => handleAnswerKeyFile(e.target.files[0]);
-
-  const handleStudentImageSelect = async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    stopCamera();
-    currentImageDataUrl = await readFileAsDataUrl(file);
-    const img = $('previewImage');
-    img.src = currentImageDataUrl;
-    img.classList.remove('hidden');
-    $('cameraPlaceholder').classList.add('hidden');
-    updateCropPreview();
-    handleStudentScan();
-  };
-
   $('nativeCameraInput').onchange = handleStudentImageSelect;
   $('fileUploadInput').onchange = handleStudentImageSelect;
   $('toggleCameraBtn').onclick = toggleCamera;
