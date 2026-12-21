@@ -1,0 +1,16 @@
+{
+  "name": "Chấm Thi Trắc Nghiệm AI - LHL",
+  "short_name": "Chấm Thi AI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
