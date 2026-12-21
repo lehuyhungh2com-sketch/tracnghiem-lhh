@@ -109,7 +109,8 @@ function preprocessImage(dataUrl, enhance = true) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
-      const maxDim = 1600;
+      // Giảm từ 1600px xuống 1024px để ảnh nhẹ hơn ~50%, chấm nhanh hơn khi dùng 4G
+      const maxDim = 1024;
       let { width, height } = img;
       if (width > maxDim || height > maxDim) {
         const ratio = Math.min(maxDim / width, maxDim / height);
@@ -125,14 +126,27 @@ function preprocessImage(dataUrl, enhance = true) {
       if (enhance) {
         const imageData = ctx.getImageData(0, 0, width, height);
         const d = imageData.data;
+
+        // 1. Đo độ sáng trung bình của ảnh để phát hiện ảnh thiếu sáng
+        let totalLum = 0;
+        const pixelCount = d.length / 4;
         for (let i = 0; i < d.length; i += 4) {
-          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.25 + 128));
+          totalLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        }
+        const avgLum = totalLum / pixelCount;
+        // Nếu ảnh tối (< 125) thì tự động bù sáng (auto-brightness) tối đa +45
+        const brightnessBoost = avgLum < 125 ? Math.min(45, (125 - avgLum) * 0.85) : 0;
+
+        // 2. Chuyển thang xám + bù sáng tự động + tăng tương phản giúp chữ mờ rõ nét
+        for (let i = 0; i < d.length; i += 4) {
+          let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          gray += brightnessBoost;
+          const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.32 + 128));
           d[i] = d[i + 1] = d[i + 2] = contrasted;
         }
         ctx.putImageData(imageData, 0, 0);
       }
-      resolve(canvas.toDataURL('image/jpeg', 0.85));
+      resolve(canvas.toDataURL('image/jpeg', 0.78));
     };
     img.src = dataUrl;
   });
@@ -215,6 +229,7 @@ async function callGeminiVision(imageDataUrl, promptText) {
 
 function parsePairsFromRaw(rawText, totalQ) {
   const arr = Array(totalQ).fill('-');
+  const sureArr = Array(totalQ).fill(true);
   const cleaned = rawText.replace(/```json|```/gi, '').trim();
 
   try {
@@ -225,9 +240,13 @@ function parsePairsFromRaw(rawText, totalQ) {
         const a = String(item.a || '').toUpperCase().trim().charAt(0);
         if (q >= 1 && q <= totalQ && ['A', 'B', 'C', 'D'].includes(a)) {
           arr[q - 1] = a;
+          // Ghi nhận độ chắc chắn của AI (nếu AI báo sure: false thì đánh dấu nghi ngờ)
+          sureArr[q - 1] = item.sure !== false;
+        } else if (q >= 1 && q <= totalQ) {
+          sureArr[q - 1] = false;
         }
       });
-      return { answers: arr, rawObj: parsed };
+      return { answers: arr, sureFlags: sureArr, rawObj: parsed };
     }
   } catch (e) {}
 
@@ -251,5 +270,5 @@ function parsePairsFromRaw(rawText, totalQ) {
       }
     }
   }
-  return { answers: arr, rawObj: null };
+  return { answers: arr, sureFlags: sureArr, rawObj: null };
 }
