@@ -1,165 +1,93 @@
-async function handleAnswerKeyFile(file) {
-  if (!file) return;
-  const statusEl = $('keyScanStatus');
-  showStatus(statusEl, '⏳ Đang phân tích ảnh đáp án gốc bằng AI...', 'info');
-  try {
-    const rawUrl = await readFileAsDataUrl(file);
-    const processedUrl = await preprocessImage(rawUrl, $('enhanceImageCheckbox').checked);
-    const qCount = config.questionCount;
-    const prompt = `Đọc bảng đáp án trắc nghiệm từ câu 1 đến câu ${qCount} trong ảnh.
-Trả về ĐÚNG định dạng JSON sau (không thêm giải thích):
-{"answers":[{"q":1,"a":"D"},{"q":2,"a":"C"}]}`;
+document.addEventListener('DOMContentLoaded', () => {
+  loadState();
 
-    const rawText = await callGeminiVision(processedUrl, prompt);
-    const { answers } = parsePairsFromRaw(rawText, qCount);
-    const keyStr = answers.map(x => (['A', 'B', 'C', 'D'].includes(x) ? x : '')).join('');
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.onclick = () => applyTheme(btn.getAttribute('data-set-theme'));
+  });
 
-    if (keyStr.length === 0) {
-      showStatus(statusEl, '❌ Không đọc được đáp án nào từ ảnh. Hãy chụp rõ hơn hoặc nhập tay.', 'error');
+  $('saveConfigBtn').onclick = saveConfig;
+  $('checkKeysBtn').onclick = checkAllApiKeys;
+  $('removeBadKeysBtn').onclick = removeBadKeys;
+  $('sampleKeyBtn').onclick = () => {
+    $('answerKeyInput').value = 'DDCDADDDBCBBCBBCDBADDDCDCBAB';
+    updateConfigUI();
+  };
+
+  // Thanh trượt cắt bỏ phần đề bài thừa ở phía dưới ảnh
+  const cropSlider = $('cropRatioSlider');
+  const cropLabel = $('cropRatioValue');
+  if (cropSlider && cropLabel) {
+    cropSlider.oninput = () => {
+      const val = parseInt(cropSlider.value, 10);
+      cropLabel.textContent = val === 100 ? '100% (Nguyên ảnh)' : `${val}% (Giữ ${val}% phía trên)`;
+      window.currentCropRatio = val / 100;
+    };
+  }
+
+  $('apiKeyInput').oninput = updateConfigUI;
+  $('questionCountInput').oninput = updateConfigUI;
+  $('pointPerQuestionInput').oninput = updateConfigUI;
+  $('answerKeyInput').oninput = updateConfigUI;
+
+  $('keyCameraInput').onchange = e => handleAnswerKeyFile(e.target.files[0]);
+  $('keyFileInput').onchange = e => handleAnswerKeyFile(e.target.files[0]);
+
+  const handleStudentImageSelect = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    stopCamera();
+    currentImageDataUrl = await readFileAsDataUrl(file);
+    const img = $('previewImage');
+    img.src = currentImageDataUrl;
+    img.classList.remove('hidden');
+    $('cameraPlaceholder').classList.add('hidden');
+    handleStudentScan();
+  };
+
+  $('nativeCameraInput').onchange = handleStudentImageSelect;
+  $('fileUploadInput').onchange = handleStudentImageSelect;
+  $('toggleCameraBtn').onclick = toggleCamera;
+
+  $('scanNowBtn').onclick = () => {
+    if (cameraStream) {
+      currentImageDataUrl = captureFrameFromVideo();
+    }
+    if (!currentImageDataUrl) {
+      showStatus($('scanStatusBox'), 'Chưa có ảnh bài làm! Hãy chụp hoặc bật camera trước.', 'warning');
       return;
     }
-    $('answerKeyInput').value = keyStr;
-    config.answerKey = keyStr;
-    localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-    updateConfigUI();
-    renderAnswerGrid();
-    showStatus(statusEl, `✅ Đã đọc được ${keyStr.length}/${qCount} đáp án gốc! Hãy kiểm tra lại.`, 'success');
-  } catch (err) {
-    showStatus(statusEl, `❌ Lỗi: ${err.message}`, 'error');
-  }
-}
+    handleStudentScan();
+  };
 
-async function handleStudentScan() {
-  if (!currentImageDataUrl || isScanning) return;
-  isScanning = true;
-  clearEditMode();
-  const statusEl = $('scanStatusBox');
-  showStatus(statusEl, '⏳ Đang chấm bài làm bằng AI...', 'info');
-
-  try {
-    const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage);
-    const qCount = config.questionCount;
-    const scanSbd = $('scanSbdCheckbox').checked;
-    const isExam = config.scanMode === 'exam';
-
-    const idPrompt = !scanSbd
-      ? ''
-      : isExam
-        ? 'Đọc Số phách (mã phách ghi tay) và điền vào "sbd".'
-        : 'Đọc Họ tên học sinh vào "name" và Số báo danh (nếu có) vào "sbd".';
-    const prompt = `Đọc bảng đáp án trắc nghiệm gồm ${qCount} câu (A, B, C hoặc D) ở phần đầu tờ giấy. ${idPrompt}
-Lưu ý đọc chữ viết tay: chú ý phân biệt kỹ chữ B (có 2 bụng/nét thắt ngang ở giữa dù nhỏ hoặc viết hẹp) với chữ D (chỉ 1 nét cong trơn), và chữ A với D.
-Nếu câu nào mờ, gạch xóa, viết đè, nét thắt giữa không rõ hoặc có thể nhầm giữa B/D, A/D, C/G thì BẮT BUỘC đặt "sure": false. Nếu bỏ trống ghi "a":"-" và "sure":false.
-Trả về ĐÚNG JSON:
-{"sbd":"","name":"","answers":[{"q":1,"a":"A","sure":true},{"q":2,"a":"D","sure":false}]}`;
-
-    const rawText = await callGeminiVision(processedUrl, prompt);
-    const { answers, sureFlags, rawObj } = parsePairsFromRaw(rawText, qCount);
-
-    currentAnswers = answers;
-    currentWarnings = answers.map((a, idx) => !['A', 'B', 'C', 'D'].includes(a) || sureFlags[idx] === false);
-
-    if (rawObj) {
-      currentSbd = String(rawObj.sbd || '').trim();
-      currentName = String(rawObj.name || '').trim();
-    }
-
-    const displayId = isExam
-      ? (currentSbd || 'Chưa có')
-      : ([currentName, currentSbd].filter(Boolean).join(' - ') || 'Chưa có');
-    $('sbdDisplayBadge').textContent = displayId;
-    if (displayId !== 'Chưa có') $('studentInfoInput').value = displayId;
-
-    renderAnswerGrid();
-
-    const scoreInfo = computeScore();
-    showStatus(statusEl, `✅ Đã quét xong! Đúng ${scoreInfo.correctCount}/${qCount} câu (${scoreInfo.scoreStr}đ).`, 'success');
-
-    // Tự động cuộn mượt xuống khu vực Duyệt nhanh 2 giây
+  $('modeRegularBtn').onclick = () => setScanMode('regular');
+  $('modeExamBtn').onclick = () => setScanMode('exam');
+  $('rescanSbdBtn').onclick = rescanSbdOnly;
+  $('saveResultBtn').onclick = () => {
+    const msg = saveCurrentToResults();
+    showStatus($('scanStatusBox'), msg, 'success');
+    // Tự động cuộn mượt lên khu vực Quét bài để chụp bài tiếp theo
     setTimeout(() => {
-      $('secReview').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 200);
-  } catch (err) {
-    showStatus(statusEl, `❌ Lỗi quét bài: ${err.message}`, 'error');
-  } finally {
-    isScanning = false;
-  }
-}
+      $('secScan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 250);
+  };
 
-async function rescanSbdOnly() {
-  if (!currentImageDataUrl) {
-    showStatus($('scanStatusBox'), 'Chưa có ảnh bài làm để quét lại!', 'warning');
-    return;
-  }
-  const btn = $('rescanSbdBtn');
-  const oldText = btn.textContent;
-  btn.textContent = 'Đang quét...';
-  btn.disabled = true;
+  const cancelEditHandler = () => {
+    resetCurrentAnswers();
+    renderAnswerGrid();
+    renderResultsTable();
+  };
+  $('cancelEditBtn').onclick = cancelEditHandler;
+  $('cancelEditBannerBtn').onclick = cancelEditHandler;
 
-  try {
-    const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage);
-    const isExam = config.scanMode === 'exam';
-    const prompt = isExam
-      ? 'Chỉ đọc Số phách (mã phách) trên đầu bài thi. Trả về JSON: {"sbd":"...","name":""}'
-      : 'Chỉ đọc Họ tên học sinh và SBD (nếu có) trên đầu bài thi. Trả về JSON: {"sbd":"...","name":"..."}';
+  $('clearResultsBtn').onclick = () => {
+    if (confirm('Bạn có chắc muốn xóa toàn bộ danh sách bài đã chấm?')) {
+      results = [];
+      resetCurrentAnswers();
+      saveResults();
+      renderAnswerGrid();
+    }
+  };
 
-    const rawText = await callGeminiVision(processedUrl, prompt);
-    const cleaned = rawText.replace(/```json|```/gi, '').trim();
-    const parsed = JSON.parse(cleaned);
-    currentSbd = String(parsed.sbd || '').trim();
-    currentName = String(parsed.name || '').trim();
-
-    const displayId = isExam
-      ? (currentSbd || 'Chưa có')
-      : ([currentName, currentSbd].filter(Boolean).join(' - ') || 'Chưa có');
-    $('sbdDisplayBadge').textContent = displayId;
-    if (displayId !== 'Chưa có') $('studentInfoInput').value = displayId;
-    showStatus($('scanStatusBox'), `✅ Đã cập nhật thông tin: ${displayId}`, 'success');
-  } catch (err) {
-    showStatus($('scanStatusBox'), `❌ Lỗi quét lại: ${err.message}`, 'error');
-  } finally {
-    btn.textContent = oldText;
-    btn.disabled = false;
-  }
-}
-
-async function toggleCamera() {
-  if (cameraStream) {
-    stopCamera();
-    return;
-  }
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },
-      audio: false
-    });
-    const video = $('cameraVideo');
-    video.srcObject = cameraStream;
-    video.classList.remove('hidden');
-    $('previewImage').classList.add('hidden');
-    $('cameraPlaceholder').classList.add('hidden');
-    $('toggleCameraBtn').textContent = 'Tắt Camera';
-  } catch (err) {
-    showStatus($('scanStatusBox'), '❌ Không mở được camera trực tiếp. Hãy cấp quyền hoặc dùng nút Chụp bằng Camera gốc.', 'error');
-  }
-}
-
-function stopCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(t => t.stop());
-    cameraStream = null;
-  }
-  $('cameraVideo').classList.add('hidden');
-  if (!currentImageDataUrl) $('cameraPlaceholder').classList.remove('hidden');
-  $('toggleCameraBtn').textContent = 'Bật Camera trực tiếp';
-}
-
-function captureFrameFromVideo() {
-  const video = $('cameraVideo');
-  if (!video.videoWidth || !video.videoHeight) return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext('2d').drawImage(video, 0, 0);
-  return canvas.toDataURL('image/jpeg', 0.85);
-}
+  $('exportExcelBtn').onclick = exportToExcel;
+  $('shareExcelBtn').onclick = shareExcelFile;
+});
