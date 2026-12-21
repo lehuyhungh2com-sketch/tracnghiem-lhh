@@ -4,7 +4,7 @@ async function handleAnswerKeyFile(file) {
   showStatus(statusEl, '⏳ Đang phân tích ảnh đáp án gốc bằng AI...', 'info');
   try {
     const dataUrl = await readFileAsDataUrl(file);
-    const processedUrl = await preprocessImage(dataUrl, config.enhanceImage, 1);
+    const processedUrl = await preprocessImage(dataUrl, config.enhanceImage, null);
     const qCount = config.questionCount;
     const prompt = `Đọc bảng đáp án trắc nghiệm từ câu 1 đến câu ${qCount} trong ảnh.
 Trả về ĐÚNG định dạng JSON sau (không thêm giải thích):
