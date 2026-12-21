@@ -209,13 +209,13 @@ function renderResultsTable() {
     const isEditing = item.id === editingResultId;
     return `
       <tr class="table-row ${isEditing ? 'bg-amber-500/10' : ''}">
-        <td class="px-2.5 py-2.5 text-muted">${idx + 1}</td>
-        <td class="px-2.5 py-2.5 font-semibold">${label}</td>
-        <td class="px-2.5 py-2.5 text-center text-emerald-500 font-bold">${item.correctCount}</td>
-        <td class="px-2.5 py-2.5 text-center text-amber-500 font-extrabold">${item.score}</td>
-        <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
-          <button type="button" onclick="editResult(${item.id})" class="text-amber-500 hover:text-amber-400 font-bold px-2 py-0.5" title="Sửa bài này">✏️</button>
-          <button type="button" onclick="deleteResult(${item.id})" class="text-rose-500 hover:text-rose-400 font-bold px-1.5 py-0.5" title="Xóa bài này">✕</button>
+        <td class="px-2 py-2.5 text-center text-muted font-medium">${idx + 1}</td>
+        <td class="px-2 py-2.5 font-semibold leading-snug break-words">${label}</td>
+        <td class="px-1.5 py-2.5 text-center text-emerald-500 font-bold">${item.correctCount}</td>
+        <td class="px-1.5 py-2.5 text-center text-amber-500 font-extrabold">${item.score}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">
+          <button type="button" onclick="editResult(${item.id})" class="text-amber-500 hover:text-amber-400 font-bold px-1.5 py-0.5" title="Sửa bài này">✏️</button>
+          <button type="button" onclick="deleteResult(${item.id})" class="text-rose-500 hover:text-rose-400 font-bold px-1 py-0.5" title="Xóa bài này">✕</button>
         </td>
       </tr>
     `;
