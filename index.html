@@ -17,7 +17,98 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=2.6">
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #161f33;
+      --bg-subtle: #0f172a;
+      --border-card: #28354d;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-from: #4f46e5;
+      --accent-via: #2563eb;
+      --accent-to: #0891b2;
+      --accent-solid: #3b82f6;
+      --nav-bg: rgba(15, 23, 42, 0.92);
+    }
+
+    [data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-card: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent-from: #2563eb;
+      --accent-via: #3b82f6;
+      --accent-to: #0284c7;
+      --accent-solid: #2563eb;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    [data-theme="emerald"] {
+      --bg-page: #051c17;
+      --bg-card: #0c2c25;
+      --bg-subtle: #07211b;
+      --border-card: #174b40;
+      --text-main: #ecfdf5;
+      --text-muted: #6ee7b7;
+      --accent-from: #059669;
+      --accent-via: #0d9488;
+      --accent-to: #0891b2;
+      --accent-solid: #10b981;
+      --nav-bg: rgba(7, 33, 27, 0.94);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .app-header {
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-via), var(--accent-to));
+    }
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 1.25rem;
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.2);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .app-input {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      color: var(--text-main);
+      border-radius: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.2s ease;
+    }
+    .app-input:focus {
+      outline: none;
+      border-color: var(--accent-solid);
+    }
+    .text-muted { color: var(--text-muted); }
+    .bottom-nav {
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-card);
+    }
+    .ans-cell {
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .ans-cell:active {
+      transform: scale(0.93);
+    }
+    [data-theme="light"] .table-row:hover { background-color: #f1f5f9; }
+    [data-theme="dark"] .table-row:hover { background-color: rgba(30, 41, 59, 0.7); }
+    [data-theme="emerald"] .table-row:hover { background-color: rgba(20, 83, 70, 0.45); }
+    [data-theme="light"] .ans-warn { color: #92400e !important; background-color: #fef3c7 !important; border-color: #f59e0b !important; }
+    [data-theme="light"] .ans-ok { color: #065f46 !important; background-color: #d1fae5 !important; border-color: #10b981 !important; }
+    [data-theme="light"] .ans-bad { color: #9f1239 !important; background-color: #ffe4e6 !important; border-color: #f43f5e !important; }
+  </style>
 </head>
 <body class="min-h-screen pb-24">
 
