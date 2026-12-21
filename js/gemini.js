@@ -101,18 +101,18 @@ function removeBadKeys() {
   badKeySet.clear();
   $('removeBadKeysBtn').classList.add('hidden');
   localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-  updateConfigUI();
-  $('keyCheckResults').innerHTML = '<div class="text-emerald-400">✅ Đã xóa các API Key lỗi và lưu lại danh sách Key sạch!</div>';
-}
-
-function preprocessImage(dataUrl, enhance = true, cropTopRatio = 1) {
+function preprocessImage(dataUrl, enhance = true, cropRect = null) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
-      // Cắt bỏ phần đề bài thừa phía dưới nếu người dùng kéo thanh trượt < 100%
-      const safeRatio = Math.max(0.3, Math.min(1, cropTopRatio || 1));
-      const srcW = img.width;
-      const srcH = Math.round(img.height * safeRatio);
+      // Cắt theo khung chữ nhật tự do {x, y, w, h} (tỉ lệ 0..1) nếu người dùng có kéo khung
+      let sx = 0, sy = 0, srcW = img.width, srcH = img.height;
+      if (cropRect && cropRect.w > 0.05 && cropRect.h > 0.05) {
+        sx = Math.max(0, Math.round(cropRect.x * img.width));
+        sy = Math.max(0, Math.round(cropRect.y * img.height));
+        srcW = Math.min(img.width - sx, Math.round(cropRect.w * img.width));
+        srcH = Math.min(img.height - sy, Math.round(cropRect.h * img.height));
+      }
 
       // Giữ độ phân giải sắc nét 1600px để phân biệt rõ chữ viết tay A/D, B/D, C/G
       const maxDim = 1600;
@@ -127,7 +127,7 @@ function preprocessImage(dataUrl, enhance = true, cropTopRatio = 1) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, srcW, srcH, 0, 0, width, height);
+      ctx.drawImage(img, sx, sy, srcW, srcH, 0, 0, width, height);
 
       if (enhance) {
         const imageData = ctx.getImageData(0, 0, width, height);
