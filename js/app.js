@@ -13,6 +13,17 @@ document.addEventListener('DOMContentLoaded', () => {
     updateConfigUI();
   };
 
+  // Thanh trượt cắt bỏ phần đề bài thừa ở phía dưới ảnh
+  const cropSlider = $('cropRatioSlider');
+  const cropLabel = $('cropRatioValue');
+  if (cropSlider && cropLabel) {
+    cropSlider.oninput = () => {
+      const val = parseInt(cropSlider.value, 10);
+      cropLabel.textContent = val === 100 ? '100% (Nguyên ảnh)' : `${val}% (Giữ ${val}% phía trên)`;
+      window.currentCropRatio = val / 100;
+    };
+  }
+
   $('apiKeyInput').oninput = updateConfigUI;
   $('questionCountInput').oninput = updateConfigUI;
   $('pointPerQuestionInput').oninput = updateConfigUI;
