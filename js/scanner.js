@@ -50,9 +50,9 @@ async function handleStudentScan() {
         : 'Đọc Họ tên học sinh vào "name" và Số báo danh (nếu có) vào "sbd".';
     const prompt = `Đọc bảng đáp án trắc nghiệm gồm ${qCount} câu (A, B, C hoặc D) ở phần đầu tờ giấy. ${idPrompt}
 Lưu ý đọc chữ viết tay: chú ý phân biệt kỹ chữ B (có 2 bụng/nét thắt ngang ở giữa dù nhỏ hoặc viết hẹp) với chữ D (chỉ 1 nét cong trơn), và chữ A với D.
-Nếu câu nào mờ, gạch xóa, viết đè, nét thắt giữa không rõ hoặc có thể nhầm giữa B/D, A/D, C/G thì BẮT BUỘC đặt "sure": false. Nếu bỏ trống ghi "a":"-" và "sure":false.
+QUY TẮC CẢNH BÁO BẮT BUỘC: Với mỗi câu, ngoài "a" (chữ giống nhất), hãy kiểm tra "alt" (chữ cái thứ 2 có thể nhìn nhầm nếu nét chữ nguệch ngoạc, hẹp, mờ, gạch xóa, viết đè). Nếu có bất kỳ nghi ngờ nào (như B/D, A/D, C/G) thì điền chữ đó vào "alt" và đặt "sure": false. Nếu rõ ràng tuyệt đối thì để "alt":"" và "sure": true. Nếu bỏ trống ghi "a":"-", "alt":"", "sure":false.
 Trả về ĐÚNG JSON:
-{"sbd":"","name":"","answers":[{"q":1,"a":"A","sure":true},{"q":2,"a":"D","sure":false}]}`;
+{"sbd":"","name":"","answers":[{"q":1,"a":"A","alt":"","sure":true},{"q":4,"a":"D","alt":"B","sure":false}]}`;
 
     const rawText = await callGeminiVision(processedUrl, prompt);
     const { answers, sureFlags, rawObj } = parsePairsFromRaw(rawText, qCount);
