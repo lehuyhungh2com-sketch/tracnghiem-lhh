@@ -264,6 +264,7 @@ async function callGeminiVision(imageDataUrl, promptText) {
 
 /**
  * Phân tích chuỗi JSON trả về từ AI thành mảng đáp án và cờ độ tin cậy (sureFlags)
+ * Hễ có trường "alt" (chữ cái thứ 2 có thể nhìn nhầm) hoặc sure: false -> tự động cảnh báo vàng
  */
 function parsePairsFromRaw(rawText, totalQ) {
   const arr = Array(totalQ).fill('-');
@@ -276,9 +277,11 @@ function parsePairsFromRaw(rawText, totalQ) {
       parsed.answers.forEach(item => {
         const q = parseInt(item.q, 10);
         const a = String(item.a || '').toUpperCase().trim().charAt(0);
+        const alt = String(item.alt || '').toUpperCase().trim().charAt(0);
+        const hasAlt = ['A', 'B', 'C', 'D'].includes(alt) && alt !== a;
         if (q >= 1 && q <= totalQ && ['A', 'B', 'C', 'D'].includes(a)) {
           arr[q - 1] = a;
-          sureArr[q - 1] = item.sure !== false;
+          sureArr[q - 1] = item.sure !== false && !hasAlt;
         } else if (q >= 1 && q <= totalQ) {
           sureArr[q - 1] = false;
         }
