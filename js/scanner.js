@@ -1,3 +1,6 @@
+/**
+ * Xử lý quét ảnh Đáp án gốc từ camera hoặc thư viện ảnh
+ */
 async function handleAnswerKeyFile(file) {
   if (!file) return;
   const statusEl = $('keyScanStatus');
@@ -5,7 +8,11 @@ async function handleAnswerKeyFile(file) {
   try {
     const dataUrl = await readFileAsDataUrl(file);
     const processedUrl = await preprocessImage(dataUrl, config.enhanceImage, null);
-    const qCount = config.questionCount;
+
+    // Luôn đọc trực tiếp số câu từ ô nhập liệu (không phụ thuộc đã bấm Lưu hay chưa)
+    const qCount = Math.max(1, Math.min(100, parseInt($('questionCountInput').value, 10) || config.questionCount));
+    config.questionCount = qCount;
+
     const prompt = `Đọc bảng đáp án trắc nghiệm từ câu 1 đến câu ${qCount} trong ảnh.
 Trả về ĐÚNG định dạng JSON sau (không thêm giải thích):
 {"answers":[{"q":1,"a":"D"},{"q":2,"a":"C"}]}`;
@@ -18,6 +25,7 @@ Trả về ĐÚNG định dạng JSON sau (không thêm giải thích):
       showStatus(statusEl, '❌ Không đọc được đáp án nào từ ảnh. Hãy chụp rõ hơn hoặc nhập tay.', 'error');
       return;
     }
+
     $('answerKeyInput').value = keyStr;
     config.answerKey = keyStr;
     localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
@@ -29,6 +37,9 @@ Trả về ĐÚNG định dạng JSON sau (không thêm giải thích):
   }
 }
 
+/**
+ * Xử lý quét & chấm bài làm của học sinh
+ */
 async function handleStudentScan() {
   if (!currentImageDataUrl || isScanning) return;
   isScanning = true;
@@ -37,9 +48,14 @@ async function handleStudentScan() {
   showStatus(statusEl, '⏳ Đang chấm bài làm bằng AI...', 'info');
 
   try {
+    // Lấy vùng cắt từ khung chữ nhật kéo thả (nếu có)
     const cropRect = window.getCurrentImageCropRect ? window.getCurrentImageCropRect() : null;
     const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage, cropRect);
-    const qCount = config.questionCount;
+
+    // Luôn đọc trực tiếp số câu từ ô nhập liệu
+    const qCount = Math.max(1, Math.min(100, parseInt($('questionCountInput').value, 10) || config.questionCount));
+    config.questionCount = qCount;
+
     const scanSbd = $('scanSbdCheckbox').checked;
     const isExam = config.scanMode === 'exam';
 
@@ -48,9 +64,14 @@ async function handleStudentScan() {
       : isExam
         ? 'Đọc Số phách (mã phách ghi tay) và điền vào "sbd".'
         : 'Đọc Họ tên học sinh vào "name" và Số báo danh (nếu có) vào "sbd".';
-    const prompt = `Đọc bảng đáp án trắc nghiệm gồm ${qCount} câu (A, B, C hoặc D) ở phần đầu tờ giấy. ${idPrompt}
-Lưu ý đọc chữ viết tay: chú ý phân biệt kỹ chữ B (có 2 bụng/nét thắt ngang ở giữa dù nhỏ hoặc viết hẹp) với chữ D (chỉ 1 nét cong trơn), và chữ A với D.
-QUY TẮC CẢNH BÁO BẮT BUỘC: Với mỗi câu, ngoài "a" (chữ giống nhất), hãy kiểm tra "alt" (chữ cái thứ 2 có thể nhìn nhầm nếu nét chữ nguệch ngoạc, hẹp, mờ, gạch xóa, viết đè). Nếu có bất kỳ nghi ngờ nào (như B/D, A/D, C/G) thì điền chữ đó vào "alt" và đặt "sure": false. Nếu rõ ràng tuyệt đối thì để "alt":"" và "sure": true. Nếu bỏ trống ghi "a":"-", "alt":"", "sure":false.
+
+    const prompt = `Đọc bảng đáp án trắc nghiệm gồm đúng ${qCount} câu (từ Câu 1 đến Câu ${qCount}). ${idPrompt}
+QUY TẮC ĐỌC BẢNG BẮT BUỘC (TRÁNH LỆCH CỘT):
+- Đọc LẦN LƯỢT từng hàng từ trái sang phải (hàng trên trước, hàng dưới sau). TUYỆT ĐỐI KHÔNG đọc theo cột dọc.
+- Luôn đối chiếu đúng nhãn số câu (1, 2, 3...) ở dòng "Câu" với chữ cái viết tay ở dòng "Đ/án" ngay bên dưới ô đó.
+- Nếu 1 ô bỏ trống thì vẫn phải ghi "q":<số câu>,"a":"-","alt":"","sure":false — KHÔNG ĐƯỢC bỏ qua ô trống làm dịch lệch các câu phía sau.
+Lưu ý đọc chữ viết tay: chú ý phân biệt kỹ chữ B (có 2 bụng/nét thắt ngang ở giữa) với chữ D (chỉ 1 nét cong trơn), và chữ A với D.
+Với mỗi câu, ngoài "a" (chữ giống nhất), hãy kiểm tra "alt" (chữ cái thứ 2 có thể nhìn nhầm nếu nét chữ nguệch ngoạc, hẹp, mờ, gạch xóa, viết đè). Nếu có nghi ngờ thì điền chữ đó vào "alt" và đặt "sure": false.
 Trả về ĐÚNG JSON:
 {"sbd":"","name":"","answers":[{"q":1,"a":"A","alt":"","sure":true},{"q":4,"a":"D","alt":"B","sure":false}]}`;
 
@@ -87,6 +108,9 @@ Trả về ĐÚNG JSON:
   }
 }
 
+/**
+ * Quét lại chỉ phần Họ tên / SBD / Số phách
+ */
 async function rescanSbdOnly() {
   if (!currentImageDataUrl) {
     showStatus($('scanStatusBox'), 'Chưa có ảnh bài làm để quét lại!', 'warning');
@@ -124,6 +148,9 @@ async function rescanSbdOnly() {
   }
 }
 
+/**
+ * Bật / Tắt camera trực tiếp trên trình duyệt
+ */
 async function toggleCamera() {
   if (cameraStream) {
     stopCamera();
@@ -145,6 +172,9 @@ async function toggleCamera() {
   }
 }
 
+/**
+ * Dừng luồng camera trực tiếp
+ */
 function stopCamera() {
   if (cameraStream) {
     cameraStream.getTracks().forEach(t => t.stop());
@@ -155,6 +185,9 @@ function stopCamera() {
   $('toggleCameraBtn').textContent = 'Bật Camera trực tiếp';
 }
 
+/**
+ * Chụp 1 khung hình hiện tại từ thẻ <video> thành Data URL
+ */
 function captureFrameFromVideo() {
   const video = $('cameraVideo');
   if (!video.videoWidth || !video.videoHeight) return null;
